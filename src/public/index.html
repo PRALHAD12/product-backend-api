@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Products</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f4f4f4; padding: 24px; color: #222; }
+    h1 { margin-bottom: 16px; }
+    .controls { display: flex; gap: 12px; margin-bottom: 16px; }
+    select, button { padding: 8px 14px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; cursor: pointer; }
+    button { background: #0070f3; color: white; border: none; }
+    button:disabled { background: #aaa; cursor: default; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+    th { background: #f9f9f9; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    .pagination { display: flex; gap: 10px; margin-top: 16px; align-items: center; }
+    #status { font-size: 13px; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Products</h1>
+
+  <div class="controls">
+    <select id="category">
+      <option value="">All Categories</option>
+    </select>
+    <button id="resetBtn" onclick="reset()">Reset</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Created At</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <div class="pagination">
+    <button id="prevBtn" disabled onclick="prev()">← Prev</button>
+    <button id="nextBtn" disabled onclick="next()">Next →</button>
+    <span id="status"></span>
+  </div>
+
+  <script>
+    const LIMIT = 20;
+    let cursorStack = [];
+    let currentCursor = null;
+    let currentCategory = "";
+
+    const categoryEl = document.getElementById("category");
+    const tbody = document.getElementById("tbody");
+    const nextBtn = document.getElementById("nextBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const status = document.getElementById("status");
+
+    async function fetchCategories() {
+      const res = await fetch("/products?limit=200");
+      const data = await res.json();
+      const cats = [...new Set(data.products.map(p => p.category))].sort();
+      cats.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c; opt.textContent = c;
+        categoryEl.appendChild(opt);
+      });
+    }
+
+    async function load(cursor = null) {
+      let url = `/products?limit=${LIMIT}`;
+      if (currentCategory) url += `&category=${encodeURIComponent(currentCategory)}`;
+      if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`;
+
+      const res = await fetch(url);
+      const data = await res.json();
+
+      tbody.innerHTML = data.products.map(p => `
+        <tr>
+          <td>${p.id}</td>
+          <td>${p.name}</td>
+          <td>${p.category}</td>
+          <td>$${parseFloat(p.price).toFixed(2)}</td>
+          <td>${new Date(p.created_at).toLocaleDateString()}</td>
+        </tr>
+      `).join("");
+
+      nextBtn.disabled = !data.hasMore;
+      prevBtn.disabled = cursorStack.length === 0;
+      currentCursor = data.nextCursor;
+      status.textContent = `Showing ${data.products.length} products`;
+    }
+
+    function next() {
+      cursorStack.push(currentCursor);
+      load(currentCursor);
+    }
+
+    function prev() {
+      cursorStack.pop();
+      load(cursorStack.length ? cursorStack[cursorStack.length - 1] : null);
+    }
+
+    function reset() {
+      cursorStack = [];
+      currentCursor = null;
+      currentCategory = categoryEl.value;
+      load();
+    }
+
+    categoryEl.addEventListener("change", reset);
+
+    fetchCategories();
+    load();
+  </script>
+</body>
+</html>
