@@ -6,111 +6,300 @@
   <title>Products</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: sans-serif; background: #f4f4f4; padding: 24px; color: #222; }
-    h1 { margin-bottom: 16px; }
-    .controls { display: flex; gap: 12px; margin-bottom: 16px; }
-    select, button { padding: 8px 14px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; cursor: pointer; }
-    button { background: #0070f3; color: white; border: none; }
-    button:disabled { background: #aaa; cursor: default; }
-    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
-    th { background: #f9f9f9; font-weight: 600; }
-    tr:last-child td { border-bottom: none; }
-    .pagination { display: flex; gap: 10px; margin-top: 16px; align-items: center; }
-    #status { font-size: 13px; color: #666; }
+    body { font-family: sans-serif; background: #f0f2f5; color: #222; }
+
+    header {
+      background: #fff;
+      padding: 16px 24px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 { font-size: 20px; font-weight: 700; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type=text] {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      width: 220px;
+      outline: none;
+    }
+    input[type=text]:focus { border-color: #0070f3; }
+    select {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      background: #fff;
+      cursor: pointer;
+      outline: none;
+    }
+    button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      background: #0070f3;
+      color: #fff;
+      font-weight: 500;
+    }
+    button:disabled { background: #d1d5db; cursor: default; color: #9ca3af; }
+    button.secondary { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+
+    main { padding: 24px; max-width: 1280px; margin: 0 auto; }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: box-shadow 0.15s;
+    }
+    .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card .name { font-weight: 600; font-size: 15px; }
+    .card .category {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #eff6ff;
+      color: #2563eb;
+      font-weight: 500;
+      width: fit-content;
+    }
+    .card .price { font-size: 18px; font-weight: 700; color: #0070f3; margin-top: auto; }
+    .card .date { font-size: 11px; color: #9ca3af; }
+
+    .empty {
+      text-align: center;
+      padding: 60px 0;
+      color: #9ca3af;
+      font-size: 15px;
+      grid-column: 1 / -1;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 60px 0;
+      color: #9ca3af;
+      font-size: 15px;
+      grid-column: 1 / -1;
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 28px;
+      font-size: 14px;
+      color: #374151;
+    }
   </style>
 </head>
 <body>
-  <h1>Products</h1>
 
-  <div class="controls">
-    <select id="category">
-      <option value="">All Categories</option>
-    </select>
-    <button id="resetBtn" onclick="reset()">Reset</button>
-  </div>
+  <header>
+    <h1>🛍️ Products</h1>
+    <div class="controls">
+      <input type="text" id="search" placeholder="Search products..." />
+      <select id="category">
+        <option value="">All Categories</option>
+      </select>
+      <button class="secondary" onclick="resetFilters()">Reset</button>
+    </div>
+  </header>
 
-  <table>
-    <thead>
-      <tr>
-        <th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Created At</th>
-      </tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
-
-  <div class="pagination">
-    <button id="prevBtn" disabled onclick="prev()">← Prev</button>
-    <button id="nextBtn" disabled onclick="next()">Next →</button>
-    <span id="status"></span>
-  </div>
+  <main>
+    <div class="meta">
+      <span id="status"></span>
+    </div>
+    <div class="grid" id="grid">
+      <div class="loading">Loading...</div>
+    </div>
+    <div class="pagination">
+      <button id="prevBtn" disabled onclick="prev()">← Prev</button>
+      <span id="pageNum">Page 1</span>
+      <button id="nextBtn" disabled onclick="next()">Next →</button>
+    </div>
+  </main>
 
   <script>
     const API_URL = "https://product-backend-api-keyo.onrender.com";
     const LIMIT = 20;
+
     let cursorStack = [];
     let currentCursor = null;
     let currentCategory = "";
+    let currentSearch = "";
+    let snapshot = null;
+    let searchTimer = null;
+    let page = 1;
+    let prefetchCache = {};  // cursor -> prefetched data
 
     const categoryEl = document.getElementById("category");
-    const tbody = document.getElementById("tbody");
+    const searchEl = document.getElementById("search");
+    const grid = document.getElementById("grid");
     const nextBtn = document.getElementById("nextBtn");
     const prevBtn = document.getElementById("prevBtn");
     const status = document.getElementById("status");
+    const pageNum = document.getElementById("pageNum");
 
     async function fetchCategories() {
-      const res = await fetch(`${API_URL}/products?limit=200`);
-      const data = await res.json();
-      const cats = [...new Set(data.products.map(p => p.category))].sort();
-      cats.forEach(c => {
-        const opt = document.createElement("option");
-        opt.value = c; opt.textContent = c;
-        categoryEl.appendChild(opt);
-      });
+      try {
+        if (!snapshot) snapshot = new Date().toISOString();
+        const res = await fetch(`${API_URL}/products?limit=500&snapshot=${encodeURIComponent(snapshot)}`);
+        const data = await res.json();
+        const cats = [...new Set(data.products.map(p => p.category))].sort();
+        cats.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c; opt.textContent = c;
+          categoryEl.appendChild(opt);
+        });
+      } catch {}
+    }
+
+    function buildUrl(cursor) {
+      if (!snapshot) snapshot = new Date().toISOString();
+      let url = `${API_URL}/products?limit=${LIMIT}&snapshot=${encodeURIComponent(snapshot)}`;
+      if (currentCategory) url += `&category=${encodeURIComponent(currentCategory)}`;
+      if (currentSearch)   url += `&search=${encodeURIComponent(currentSearch)}`;
+      if (cursor)          url += `&cursor=${encodeURIComponent(cursor)}`;
+      return url;
+    }
+
+    async function fetchPage(cursor) {
+      const cacheKey = cursor || "first";
+      if (prefetchCache[cacheKey]) return prefetchCache[cacheKey];
+      const res = await fetch(buildUrl(cursor));
+      return res.json();
+    }
+
+    function prefetchNext(cursor) {
+      if (!cursor) return;
+      const cacheKey = cursor;
+      if (prefetchCache[cacheKey]) return;
+      prefetchCache[cacheKey] = fetch(buildUrl(cursor)).then(r => r.json());
     }
 
     async function load(cursor = null) {
-      let url = `${API_URL}/products?limit=${LIMIT}`;
-      if (currentCategory) url += `&category=${encodeURIComponent(currentCategory)}`;
-      if (cursor) url += `&cursor=${encodeURIComponent(cursor)}`;
+      nextBtn.disabled = true;
+      prevBtn.disabled = true;
 
-      const res = await fetch(url);
-      const data = await res.json();
+      const cacheKey = cursor || "first";
+      const cached = prefetchCache[cacheKey];
 
-      tbody.innerHTML = data.products.map(p => `
-        <tr>
-          <td>${p.id}</td>
-          <td>${p.name}</td>
-          <td>${p.category}</td>
-          <td>$${parseFloat(p.price).toFixed(2)}</td>
-          <td>${new Date(p.created_at).toLocaleDateString()}</td>
-        </tr>
-      `).join("");
+      // show loading only if no cache
+      if (!cached) grid.innerHTML = `<div class="loading">Loading...</div>`;
 
-      nextBtn.disabled = !data.hasMore;
-      prevBtn.disabled = cursorStack.length === 0;
-      currentCursor = data.nextCursor;
-      status.textContent = `Showing ${data.products.length} products`;
+      try {
+        const data = await fetchPage(cursor);
+        prefetchCache[cacheKey] = data;
+
+        if (!data.products.length) {
+          grid.innerHTML = `<div class="empty">No products found.</div>`;
+          status.textContent = "";
+          pageNum.textContent = `Page ${page}`;
+          return;
+        }
+
+        grid.innerHTML = data.products.map(p => `
+          <div class="card">
+            <div class="name">${p.name}</div>
+            <span class="category">${p.category}</span>
+            <div class="price">$${parseFloat(p.price).toFixed(2)}</div>
+            <div class="date">${new Date(p.created_at).toLocaleDateString()}</div>
+          </div>
+        `).join("");
+
+        currentCursor = data.nextCursor;
+        nextBtn.disabled = !data.hasMore;
+        prevBtn.disabled = cursorStack.length === 0;
+        pageNum.textContent = `Page ${page}`;
+        status.textContent = `Showing ${data.products.length} products`;
+
+        // prefetch next page in background
+        prefetchNext(data.nextCursor);
+      } catch {
+        grid.innerHTML = `<div class="empty">Failed to load products.</div>`;
+      }
     }
 
     function next() {
       cursorStack.push(currentCursor);
+      page++;
       load(currentCursor);
     }
 
     function prev() {
       cursorStack.pop();
+      page--;
       load(cursorStack.length ? cursorStack[cursorStack.length - 1] : null);
     }
 
-    function reset() {
+    function resetFilters() {
       cursorStack = [];
       currentCursor = null;
-      currentCategory = categoryEl.value;
+      currentCategory = "";
+      currentSearch = "";
+      snapshot = null;
+      prefetchCache = {};
+      page = 1;
+      searchEl.value = "";
+      categoryEl.value = "";
       load();
     }
 
-    categoryEl.addEventListener("change", reset);
+    searchEl.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentSearch = searchEl.value.trim();
+        cursorStack = [];
+        currentCursor = null;
+        prefetchCache = {};
+        page = 1;
+        load();
+      }, 300);
+    });
+
+    categoryEl.addEventListener("change", () => {
+      currentCategory = categoryEl.value;
+      cursorStack = [];
+      currentCursor = null;
+      prefetchCache = {};
+      page = 1;
+      load();
+    });
 
     fetchCategories();
     load();
